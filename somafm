@@ -301,6 +301,17 @@ def channelGet(request, channel_name):
     print(Fore.WHITE + "Double check the name of the channel and try again.")
     clean_exit()
 
+# Send desktop notification
+def sendNotification(track, channel_name, icon_path):
+    # Linux
+    if shutil.which("notify-send"):
+        subprocess.Popen(['notify-send', '-i', icon_path, track])
+    # macOS
+    elif shutil.which("osascript"):
+        clean_track = track.replace('"', '\\"')
+        cmd = 'display notification "{}" with title "SomaFM: {}"'.format(clean_track, channel_name)
+        subprocess.Popen(['osascript', '-e', cmd])
+
 # Stream channel with media player
 def startStream(channel_name):
     # Verify stream exists before starting stream
@@ -499,7 +510,7 @@ def streamInfo(playstream):
 
                 # Send desktop notification if enabled
                 if desktop_notifications:
-                    subprocess.Popen(['notify-send', '-i', channelGet('ICON', args.channel), track])
+                    sendNotification(track, channelGet('NAME', args.channel), channelGet('ICON', args.channel))
 
                 # Run custom notification command if enabled
                 if custom_notifications:
@@ -663,8 +674,8 @@ if log_tracks:
 
 # Sanity check for desktop notifications
 if desktop_notifications:
-    # See if we have notify-send
-    if shutil.which("notify-send") == None:
+    # See if we have notify-send or osascript
+    if shutil.which("notify-send") == None and shutil.which("osascript") == None:
         # If we don't, turn off notifications and warn user
         desktop_notifications = False
         print(Fore.RED + "Desktop notifications not supported on this system!" + Fore.WHITE)
